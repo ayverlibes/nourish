@@ -79,8 +79,8 @@ export default function App() {
     <div className="page">
       <header className="top">
         <div className="brand">
-          <span className="brand__mark">N</span>
-          <span className="brand__name">Nourish</span>
+          <span className="brand__mark">C</span>
+          <span className="brand__name">Calories</span>
         </div>
         <div className="top__actions">
           <button className={`sync sync--${sync.status}`} onClick={() => (sync.status === 'off' || sync.status === 'error' ? setSettings('sync') : void tracker.syncNow())} title={sync.message}>

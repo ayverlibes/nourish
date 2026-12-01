@@ -1,4 +1,4 @@
-# Nourish
+# Calorie Tracker
 
 A calorie and macro tracker: a black, open board for the day's food, with calories left up top and eaten and burned beside it.
 

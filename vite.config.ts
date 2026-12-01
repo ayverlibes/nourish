@@ -16,8 +16,8 @@ export default defineConfig({
       injectRegister: false, // registered in main.tsx
       includeAssets: ['apple-touch-icon.png'],
       manifest: {
-        name: 'Nourish',
-        short_name: 'Nourish',
+        name: 'Calorie Tracker',
+        short_name: 'Calories',
         description: 'A daily calorie and macro journal.',
         start_url: './',
         scope: './',
