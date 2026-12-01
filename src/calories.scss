@@ -1479,3 +1479,92 @@ select {
   font-weight: 600;
   text-decoration: none;
 }
+
+/* settings: the two ways of working out calories left */
+.options {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 4px;
+}
+
+.option {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  transition: border-color 0.15s;
+
+  &--on {
+    border-color: var(--accent);
+  }
+  &__head {
+    width: 100%;
+    display: flex;
+    gap: 12px;
+    padding: 14px 16px;
+    text-align: left;
+  }
+  &__dot {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    border-radius: 50%;
+    border: 2px solid var(--ink-3);
+  }
+  &--on &__dot {
+    border-color: var(--accent);
+    background: radial-gradient(circle, var(--accent) 0 4px, transparent 5px);
+  }
+  &__title {
+    display: block;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  &__desc {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  &__body {
+    padding: 2px 16px 14px 46px;
+
+    .field-row {
+      margin-bottom: 0;
+    }
+  }
+}
+
+.field--narrow {
+  max-width: 200px;
+}
+
+.note--tight {
+  margin: 4px 0 0;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ink-2);
+
+  small {
+    color: var(--ink-3);
+    font-weight: 400;
+  }
+}
+
+.deficit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+
+  input {
+    width: 96px;
+  }
+}

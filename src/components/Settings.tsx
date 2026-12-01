@@ -54,47 +54,64 @@ function Goals({ tracker }: { tracker: Tracker }) {
       }}
     >
       <h3 className="kicker">Calories left</h3>
-      <div className="seg seg--wide seg--stack" role="radiogroup" aria-label="How calories left is worked out">
-        <button type="button" role="radio" aria-checked={budget === 'projected'} className={budget === 'projected' ? 'on' : ''} onClick={() => setBudget('projected')}>
-          What I burn − deficit
-        </button>
-        <button type="button" role="radio" aria-checked={budget === 'goal'} className={budget === 'goal' ? 'on' : ''} onClick={() => setBudget('goal')}>
-          Fixed goal + exercise
-        </button>
-      </div>
-      {budget === 'projected' ? (
-        <>
-          <p className="note">
-            Calories left = projected burn − deficit − eaten. Projected burn is a full day of resting energy (from your past week in Apple
-            Health) plus the active energy you’ve earned so far, so it grows as you move.
-          </p>
-          <div className="field-row field-row--end">
-            <label className="field">
-              <span>
+      <p className="note note--tight">Choose how the big number on the main screen is worked out.</p>
+      <div className="options" role="radiogroup" aria-label="How calories left is worked out">
+        <div className={`option ${budget === 'projected' ? 'option--on' : ''}`}>
+          <button type="button" role="radio" aria-checked={budget === 'projected'} className="option__head" onClick={() => setBudget('projected')}>
+            <span className="option__dot" aria-hidden="true" />
+            <span>
+              <span className="option__title">What I burn − deficit</span>
+              <span className="option__desc">Recommended with Apple Health. Projected burn (a full day of resting energy plus the active energy you’ve earned so far) − your deficit − what you’ve eaten.</span>
+            </span>
+          </button>
+          {budget === 'projected' && (
+            <div className="option__body">
+              <label className="field-label" htmlFor="deficit">
                 Target deficit <small>kcal / day</small>
-              </span>
-              <input inputMode="numeric" value={deficit} onChange={(e) => setDeficit(e.target.value)} placeholder="0" />
-            </label>
-            <div className="chips chips--tight">
-              {[0, 250, 500].map((v) => (
-                <button type="button" key={v} className={`chip ${Number(deficit || 0) === v ? 'chip--on' : ''}`} onClick={() => setDeficit(String(v))}>
-                  {v === 0 ? 'Maintain' : v}
-                </button>
-              ))}
+              </label>
+              <div className="deficit">
+                <input id="deficit" inputMode="numeric" value={deficit} onChange={(e) => setDeficit(e.target.value)} placeholder="0" />
+                <div className="chips chips--tight">
+                  {[0, 250, 500].map((v) => (
+                    <button type="button" key={v} className={`chip ${Number(deficit || 0) === v ? 'chip--on' : ''}`} onClick={() => setDeficit(String(v))}>
+                      {v === 0 ? 'Maintain' : v}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p className="note note--tight">0 maintains your weight. About 500 a day is roughly 1 lb (0.45 kg) a week.</p>
             </div>
-          </div>
-          <p className="note">0 maintains your weight. About 500 a day is roughly 1 lb (0.45 kg) a week.</p>
-        </>
-      ) : (
-        <p className="note">Uses the Calorie goal below. It should be about your resting burn — only Apple Health’s active energy is added on top.</p>
-      )}
+          )}
+        </div>
 
-      <h3 className="kicker">Daily targets</h3>
+        <div className={`option ${budget === 'goal' ? 'option--on' : ''}`}>
+          <button type="button" role="radio" aria-checked={budget === 'goal'} className="option__head" onClick={() => setBudget('goal')}>
+            <span className="option__dot" aria-hidden="true" />
+            <span>
+              <span className="option__title">Fixed goal + exercise</span>
+              <span className="option__desc">A set calorie goal (about your resting burn) + Apple Health’s active energy − what you’ve eaten.</span>
+            </span>
+          </button>
+          {budget === 'goal' && (
+            <div className="option__body">
+              <label className="field field--narrow">
+                <span>
+                  Calorie goal <small>kcal / day</small>
+                </span>
+                <input inputMode="numeric" value={targets.kcal} onChange={(e) => setTargets({ ...targets, kcal: e.target.value })} />
+              </label>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <h3 className="kicker">Macro targets</h3>
+      <p className="note note--tight">The same in both modes. Sugar and sodium are daily limits.</p>
       <div className="field-grid">
-        {KEYS.filter((k) => k !== 'kcal' || budget === 'goal').map((k) => (
+        {KEYS.filter((k) => k !== 'kcal').map((k) => (
           <label className="field" key={k}>
             <span>
-              {k === 'kcal' ? 'Calorie goal' : LABEL[k]}{' '}
+              {LABEL[k]}{' '}
               <small>
                 {UNIT[k]}
                 {k === 'sugar' || k === 'sodium' ? ' · max' : ''}
