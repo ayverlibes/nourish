@@ -15,6 +15,8 @@ export interface DayEnergy {
   basis: RestingBasis;
   /** the mode actually used: "projected" needs some idea of resting burn, otherwise the fixed goal is used */
   mode: 'projected' | 'goal';
+  /** "What I burn" was chosen, but there's no burn to go on yet (no Apple Health, no profile, nothing typed in) */
+  needsBurn: boolean;
   deficit: number;
   /** calories available to eat today */
   budget: number;
@@ -80,15 +82,17 @@ export function dayEnergy(date: string, health: HealthDay[], settings: Settings,
     const parts: [string, number][] = [['projected burn', projectedTotal]];
     if (deficit) parts.push(['deficit', -deficit]);
     parts.push(['eaten', -eaten]);
-    return { burn, projectedResting, projectedTotal, basis, mode: 'projected', deficit, budget, left: budget - eaten, parts };
+    return { burn, projectedResting, projectedTotal, basis, mode: 'projected', needsBurn: false, deficit, budget, left: budget - eaten, parts };
   }
 
-  // fixed goal: resting burn is assumed to be inside the goal, so only exercise is added
+  // fixed goal: resting burn is assumed to be inside the goal, so only exercise is added.
+  // (Also the stand-in for the week chart and suggestions while "What I burn" has nothing to go on yet.)
+  const needsBurn = settings.budget !== 'goal';
   const goal = settings.targets.kcal;
   const parts: [string, number][] = [['goal', goal]];
   if (active) parts.push(['active', active]);
   parts.push(['eaten', -eaten]);
-  return { burn, projectedResting, projectedTotal, basis, mode: 'goal', deficit, budget: goal + active, left: goal + active - eaten, parts };
+  return { burn, projectedResting, projectedTotal, basis, mode: 'goal', needsBurn, deficit, budget: goal + active, left: goal + active - eaten, parts };
 }
 
 export const BASIS_NOTE: Record<RestingBasis, string> = {

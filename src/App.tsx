@@ -119,6 +119,7 @@ export default function App() {
         day={healthDay}
         note={dayNote(eaten, targets)}
         onHealthHelp={() => setSettings('health')}
+        onProfile={() => setSettings('goals')}
         onSaveBurn={(resting, active) => actions.setHealth({ date, resting, active, steps: healthDay?.steps, source: 'manual' })}
       />
 

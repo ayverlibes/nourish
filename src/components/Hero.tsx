@@ -13,18 +13,21 @@ interface Props {
   note?: string;
   onSaveBurn: (resting?: number, active?: number) => void;
   onHealthHelp: () => void;
+  onProfile: () => void;
 }
 
 /**
  * The top of the page, in order of importance: calories left (big), then what was eaten and
  * burned (smaller), then the three macros.
  */
-export default function Hero({ eaten, targets, energy: b, isToday, day, note, onSaveBurn, onHealthHelp }: Props) {
+export default function Hero({ eaten, targets, energy: b, isToday, day, note, onSaveBurn, onHealthHelp, onProfile }: Props) {
   const [editing, setEditing] = useState(false);
   const [r, setR] = useState('');
   const [a, setA] = useState('');
   const burn = b.burn;
-  const over = b.left < 0;
+  // "What I burn" with no burn yet: don't show a made-up number
+  const waiting = b.needsBurn;
+  const over = !waiting && b.left < 0;
   // the two small rings share a scale so they can be compared at a glance
   const scale = Math.max(b.budget, eaten.kcal, burn.total ?? 0, b.projectedTotal ?? 0, 1);
   // "by tonight" only when the day is still going and more burn is expected
@@ -41,8 +44,16 @@ export default function Hero({ eaten, targets, energy: b, isToday, day, note, on
       <div className="hero__rings">
         <div className="hero__main">
           {/* the arc is what's left (cyan); when over budget it shows the overage in red */}
-          <Ring value={over ? Math.min(-b.left, b.budget) : b.left} max={b.budget} size={260} stroke={14} color={over ? 'var(--over)' : 'var(--accent)'} glow={!over} label={`${Math.round(Math.abs(b.left))} calories ${over ? 'over' : 'left'}`}>
-            <span className="num num--hero">{fmt(Math.abs(b.left), 'kcal')}</span>
+          <Ring
+            value={waiting ? 0 : over ? Math.min(-b.left, b.budget) : b.left}
+            max={b.budget}
+            size={260}
+            stroke={14}
+            color={over ? 'var(--over)' : 'var(--accent)'}
+            glow={!over && !waiting}
+            label={waiting ? 'Calories left: needs what you burn' : `${Math.round(Math.abs(b.left))} calories ${over ? 'over' : 'left'}`}
+          >
+            <span className={`num num--hero ${waiting ? 'num--muted' : ''}`}>{waiting ? '—' : fmt(Math.abs(b.left), 'kcal')}</span>
             <span className="hero__caption" style={over ? { color: 'var(--over)' } : undefined}>{over ? 'calories over' : 'calories left'}</span>
           </Ring>
         </div>
@@ -53,7 +64,7 @@ export default function Hero({ eaten, targets, energy: b, isToday, day, note, on
           </Ring>
           <div className="hero__label" style={{ color: 'var(--eaten)' }}>
             Eaten
-            <small>of {fmt(b.budget, 'kcal')} budget</small>
+            <small>{waiting ? 'today' : `of ${fmt(b.budget, 'kcal')} budget`}</small>
           </div>
         </div>
 
@@ -102,6 +113,25 @@ export default function Hero({ eaten, targets, energy: b, isToday, day, note, on
         </div>
       </div>
 
+      {waiting ? (
+        <p className="hero__sum hero__sum--waiting">
+          <span>
+            Calories left needs what you burn.{' '}
+            <button className="link link--accent" onClick={onHealthHelp}>
+              Connect Apple Health
+            </button>
+            ,{' '}
+            <button className="link link--accent" onClick={onProfile}>
+              add your height, weight and age
+            </button>{' '}
+            or{' '}
+            <button className="link link--accent" onClick={() => (editing ? setEditing(false) : startEdit())}>
+              type today’s burn
+            </button>
+            .
+          </span>
+        </p>
+      ) : (
       <p className="hero__sum">
         {b.parts.map(([label, v], i) => (
           <span key={label}>
@@ -117,6 +147,7 @@ export default function Hero({ eaten, targets, energy: b, isToday, day, note, on
           </button>
         </span>
       </p>
+      )}
 
       {editing && (
         <form

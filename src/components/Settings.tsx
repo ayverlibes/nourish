@@ -86,15 +86,15 @@ function Goals({ tracker }: { tracker: Tracker }) {
           <p className="note">0 maintains your weight. About 500 a day is roughly 1 lb (0.45 kg) a week.</p>
         </>
       ) : (
-        <p className="note">Uses the Calories target below. It should be about your resting burn — only Apple Health’s active energy is added on top.</p>
+        <p className="note">Uses the Calorie goal below. It should be about your resting burn — only Apple Health’s active energy is added on top.</p>
       )}
 
       <h3 className="kicker">Daily targets</h3>
       <div className="field-grid">
-        {KEYS.map((k) => (
+        {KEYS.filter((k) => k !== 'kcal' || budget === 'goal').map((k) => (
           <label className="field" key={k}>
             <span>
-              {k === 'kcal' && budget === 'projected' ? 'Calories (fallback)' : LABEL[k]}{' '}
+              {k === 'kcal' ? 'Calorie goal' : LABEL[k]}{' '}
               <small>
                 {UNIT[k]}
                 {k === 'sugar' || k === 'sodium' ? ' · max' : ''}

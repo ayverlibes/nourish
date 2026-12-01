@@ -408,6 +408,11 @@ button {
       margin-right: 10px;
     }
   }
+  &__sum--waiting {
+    max-width: 440px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
   &__edit {
     flex-basis: 100%;
     margin-top: 2px;
@@ -1466,4 +1471,11 @@ select {
 .chips--tight {
   margin: 0;
   flex-wrap: nowrap;
+}
+
+.link--accent {
+  color: var(--accent);
+  font-size: inherit;
+  font-weight: 600;
+  text-decoration: none;
 }
