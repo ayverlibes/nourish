@@ -1193,6 +1193,7 @@ select {
 .search__field {
   position: relative;
   input {
+    box-sizing: border-box; /* normalize.css makes search boxes content-box, which overflowed the sheet */
     padding: 14px 44px 14px 16px;
     border-radius: 16px;
   }
@@ -1723,4 +1724,37 @@ select {
 .version {
   margin-top: 24px;
   text-align: center;
+}
+
+/* drag to reorder */
+.entry-row--moving {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.18s ease;
+  background: var(--bg);
+  position: relative;
+}
+.entry-row--dragging {
+  transition: none;
+  z-index: 2;
+  cursor: grabbing;
+  box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.9), 0 0 0 1px var(--accent);
+  border-radius: 12px;
+}
+.grip {
+  flex-shrink: 0;
+  color: var(--ink-3);
+  font-size: 0.9rem;
+  letter-spacing: -3px;
+  padding: 0 4px 0 2px;
+}
+.reorder-hint {
+  flex-basis: 100%;
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+.entry-row--moving .entry:disabled {
+  pointer-events: none; /* let the row receive the drag */
 }

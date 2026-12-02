@@ -132,6 +132,7 @@ export default function App() {
               onAdd={() => setSheet({ mode: 'search', meal: m })}
               onEdit={(e) => setSheet({ mode: 'edit', entry: e })}
               onSwap={actions.swapEntries}
+              onReorder={actions.setOrder}
               repeat={repeatFor(m)}
               onRepeat={(r) => {
                 actions.repeatEntries(r.entries, date, m);

@@ -232,6 +232,12 @@ export function useTracker() {
           }),
         }));
       },
+      /** Put a meal's entries in this order (drag to reorder). */
+      setOrder(ordered: Entry[]) {
+        const now = Date.now();
+        const pos = new Map(ordered.map((e, i) => [e.id, i]));
+        mutate((d) => ({ ...d, entries: d.entries.map((e) => (pos.has(e.id) ? { ...e, position: pos.get(e.id)!, updatedAt: now } : e)) }));
+      },
       /** Swap two entries' places within a meal (reordering with the arrows). */
       swapEntries(a: Entry, b: Entry) {
         const now = Date.now();

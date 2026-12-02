@@ -28,6 +28,7 @@ export function MealCard({
   onAdd,
   onEdit,
   onSwap,
+  onReorder,
   repeat,
   onRepeat,
 }: {
@@ -36,6 +37,7 @@ export function MealCard({
   onAdd: () => void;
   onEdit: (e: Entry) => void;
   onSwap: (a: Entry, b: Entry) => void;
+  onReorder: (ordered: Entry[]) => void;
   repeat?: RepeatOption;
   onRepeat?: (r: RepeatOption) => void;
 }) {
@@ -43,6 +45,41 @@ export function MealCard({
   const protein = entries.reduce((s, e) => s + e.nutrients.protein, 0);
   const [reordering, setReordering] = useState(false);
   const canReorder = entries.length > 1;
+  const moving = reordering && canReorder;
+
+  // drag to reorder: the row follows your finger; the others slide out of the way
+  const [drag, setDrag] = useState<{ id: string; from: number; to: number; dy: number; startY: number; mids: number[]; h: number } | null>(null);
+  const startDrag = (e: React.PointerEvent<HTMLLIElement>, i: number) => {
+    if (!moving || (e.target as HTMLElement).closest('.move')) return;
+    const li = e.currentTarget;
+    const rows = [...(li.parentElement?.children ?? [])].map((c) => c.getBoundingClientRect());
+    li.setPointerCapture(e.pointerId);
+    setDrag({ id: entries[i].id, from: i, to: i, dy: 0, startY: e.clientY, mids: rows.map((r) => r.top + r.height / 2), h: rows[i].height });
+  };
+  const moveDrag = (e: React.PointerEvent) => {
+    if (!drag) return;
+    const dy = e.clientY - drag.startY;
+    const centre = drag.mids[drag.from] + dy;
+    let to = 0;
+    drag.mids.forEach((m, j) => j !== drag.from && centre > m && to++);
+    setDrag({ ...drag, dy, to });
+  };
+  const endDrag = () => {
+    if (!drag) return;
+    if (drag.to !== drag.from) {
+      const next = [...entries];
+      const [item] = next.splice(drag.from, 1);
+      next.splice(drag.to, 0, item);
+      onReorder(next);
+    }
+    setDrag(null);
+  };
+  const shift = (i: number) => {
+    if (!drag || i === drag.from) return 0;
+    if (drag.from < i && i <= drag.to) return -drag.h;
+    if (drag.to <= i && i < drag.from) return drag.h;
+    return 0;
+  };
   return (
     <article className="block block--meal">
       <div className="card__head">
@@ -56,15 +93,28 @@ export function MealCard({
       {entries.length > 0 && (
         <ul className="entries">
           {entries.map((e, i) => (
-            <li key={e.id} className={reordering && canReorder ? 'entry-row entry-row--moving' : 'entry-row'}>
-              <button className="entry" onClick={() => onEdit(e)} disabled={reordering && canReorder}>
+            <li
+              key={e.id}
+              className={`entry-row ${moving ? 'entry-row--moving' : ''} ${drag?.id === e.id ? 'entry-row--dragging' : ''}`}
+              style={drag ? { transform: `translateY(${drag.id === e.id ? drag.dy : shift(i)}px)` } : undefined}
+              onPointerDown={(ev) => startDrag(ev, i)}
+              onPointerMove={moveDrag}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+            >
+              {moving && (
+                <span className="grip" aria-hidden="true">
+                  ⋮⋮
+                </span>
+              )}
+              <button className="entry" onClick={() => onEdit(e)} disabled={moving}>
                 <span className="entry__main">
                   <span className="entry__name">{e.name}</span>
                   <span className="entry__amt">{e.amountLabel}</span>
                 </span>
                 <span className="entry__kcal">{fmt(e.nutrients.kcal, 'kcal')}</span>
               </button>
-              {reordering && canReorder && (
+              {moving && (
                 <span className="move">
                   <button type="button" aria-label={`Move ${e.name} up`} disabled={i === 0} onClick={() => onSwap(e, entries[i - 1])}>
                     ↑
@@ -87,6 +137,7 @@ export function MealCard({
             {reordering ? 'Done' : '⇅ Reorder'}
           </button>
         )}
+        {moving && <span className="reorder-hint">Drag items, or use the arrows</span>}
         {!entries.length && repeat && onRepeat && (
           <button className="repeat-line" onClick={() => onRepeat(repeat)} title={repeat.entries.map((e) => e.name).join(', ')}>
             ↻ Repeat {repeat.label}’s {meal}
