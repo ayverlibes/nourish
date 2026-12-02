@@ -57,7 +57,10 @@ export function dayEnergy(date: string, health: HealthDay[], settings: Settings,
     const taken = new Date(day.updatedAt);
     const hours = taken.getHours() + taken.getMinutes() / 60;
     if (isoDate(taken) === date && hours >= 3) {
-      projectedResting = (day.resting * 24) / hours;
+      // keep it believable: never more than 1.5× the profile estimate, or 3,000 kcal without a profile
+      const est = estimateResting(settings.profile);
+      const cap = est != null ? est * 1.5 : 3000;
+      projectedResting = Math.min((day.resting * 24) / hours, cap);
       basis = 'pace';
     }
   }
