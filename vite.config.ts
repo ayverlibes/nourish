@@ -5,7 +5,11 @@ import { VitePWA } from 'vite-plugin-pwa';
 const DAY = 24 * 60 * 60;
 
 // https://vite.dev/config/
+// shown in Settings, so it's easy to tell which version a phone is running
+const BUILT = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' });
+
 export default defineConfig({
+  define: { __BUILT__: JSON.stringify(BUILT) },
   // relative asset paths, so the build works at username.github.io/nourish/ or on a custom domain
   base: './',
   plugins: [

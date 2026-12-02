@@ -23,6 +23,7 @@ export default function Settings({ tracker, onClose, initialTab = 'goals' }: { t
       {tab === 'goals' && <Goals tracker={tracker} />}
       {tab === 'health' && <HealthHelp />}
       {tab === 'sync' && <Sync tracker={tracker} />}
+      <p className="fine version">Version: {__BUILT__}</p>
     </Sheet>
   );
 }
