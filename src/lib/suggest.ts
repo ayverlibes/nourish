@@ -65,7 +65,7 @@ export function suggest(eaten: Nutrients, targets: Nutrients, myFoods: Food[], k
 /** Helpful one-liner about the day so far. */
 export function dayNote(eaten: Nutrients, targets: Nutrients): string | undefined {
   if (!eaten.kcal) return undefined;
-  const over = KEYS.filter((k) => k === 'sugar' || k === 'sodium').filter((k) => eaten[k] > targets[k]);
+  const over = KEYS.filter((k) => k === 'sodium').filter((k) => eaten[k] > targets[k]);
   if (over.length) return `Over your ${over.map((k) => LABEL[k].toLowerCase()).join(' and ')} limit today.`;
   return undefined;
 }

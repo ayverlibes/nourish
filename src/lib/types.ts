@@ -44,6 +44,8 @@ export interface Entry {
   amountLabel: string; // e.g. "1.5 × 1 cup" or "150 g"
   qty: number;
   unit: 'serving' | 'g';
+  /** order within its meal, once you've moved it (otherwise the time it was logged) */
+  position?: number;
   nutrients: Nutrients;
   createdAt: number;
   updatedAt: number;
@@ -70,7 +72,7 @@ export interface Profile {
 /**
  * How "calories left" is worked out:
  *  projected — projected total burn (Apple Health) − target deficit − eaten
- *  goal      — fixed calorie goal + active exercise − eaten
+ *  goal      — fixed calorie goal + active energy − eaten
  */
 export type BudgetMode = 'projected' | 'goal';
 
@@ -80,6 +82,8 @@ export interface Settings {
   budget?: BudgetMode;
   /** kcal a day to eat under what you burn (0 = maintain) */
   deficit?: number;
+  /** set once the sugar limit has been moved from the old 50 g default to 36 g */
+  sugar36?: boolean;
   updatedAt: number;
 }
 

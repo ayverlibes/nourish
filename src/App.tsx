@@ -7,7 +7,7 @@ import { isoDate, parseDate, prettyDate, shiftDate } from './lib/dates';
 import { readHealthFromUrl } from './lib/health';
 import { dayEnergy } from './lib/energy';
 import { totalFor } from './lib/nutrients';
-import { useTracker } from './lib/store';
+import { useTracker, orderKey } from './lib/store';
 import { dayNote } from './lib/suggest';
 import { MEALS, type FoodCandidate, type Meal } from './lib/types';
 
@@ -51,7 +51,7 @@ export default function App() {
     return () => window.removeEventListener('hashchange', take);
   }, [actions, say]);
 
-  const dayEntries = useMemo(() => view.entries.filter((e) => e.date === date).sort((a, b) => a.createdAt - b.createdAt), [view.entries, date]);
+  const dayEntries = useMemo(() => view.entries.filter((e) => e.date === date).sort((a, b) => orderKey(a) - orderKey(b)), [view.entries, date]);
   const eaten = useMemo(() => totalFor(dayEntries), [dayEntries]);
   const targets = view.settings.targets;
   const healthDay = view.health.find((h) => h.date === date);
@@ -79,8 +79,7 @@ export default function App() {
     <div className="page">
       <header className="top">
         <div className="brand">
-          <span className="brand__mark">C</span>
-          <span className="brand__name">Calories</span>
+          <span className="brand__name">Calorie Tracker</span>
         </div>
         <div className="top__actions">
           <button className={`sync sync--${sync.status}`} onClick={() => (sync.status === 'off' || sync.status === 'error' ? setSettings('sync') : void tracker.syncNow())} title={sync.message}>
@@ -132,6 +131,7 @@ export default function App() {
               entries={dayEntries.filter((e) => e.meal === m)}
               onAdd={() => setSheet({ mode: 'search', meal: m })}
               onEdit={(e) => setSheet({ mode: 'edit', entry: e })}
+              onSwap={actions.swapEntries}
               repeat={repeatFor(m)}
               onRepeat={(r) => {
                 actions.repeatEntries(r.entries, date, m);
@@ -147,6 +147,7 @@ export default function App() {
             foods={view.foods}
             onPick={pick}
             onToggleFav={(f) => actions.updateFood(f.id, { favorite: !f.favorite })}
+            onEdit={(f) => setSheet({ mode: 'food', food: f })}
             onForget={(f) => {
               actions.forgetFood(f.id);
               say({ text: `Forgot ${f.name}`, undo: () => actions.updateFood(f.id, { deleted: false }) });

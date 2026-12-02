@@ -13,7 +13,7 @@ export interface DayEnergy {
   /** projected resting + active so far */
   projectedTotal?: number;
   basis: RestingBasis;
-  /** the mode actually used: "projected" needs some idea of resting burn, otherwise the fixed goal is used */
+  /** the mode actually used: "projected" needs some idea of resting energy, otherwise the fixed goal is used */
   mode: 'projected' | 'goal';
   /** "What I burn" was chosen, but there's no burn to go on yet (no Apple Health, no profile, nothing typed in) */
   needsBurn: boolean;
@@ -26,7 +26,7 @@ export interface DayEnergy {
 }
 
 /**
- * A full day of resting energy from the week before. Resting burn barely changes day to day, so the
+ * A full day of resting energy from the week before. Resting energy barely changes day to day, so the
  * highest recent reading is a good stand-in (lower ones are usually days the Shortcut ran early).
  */
 function restingBaseline(date: string, health: HealthDay[]): number | undefined {
@@ -90,15 +90,15 @@ export function dayEnergy(date: string, health: HealthDay[], settings: Settings,
   const needsBurn = settings.budget !== 'goal';
   const goal = settings.targets.kcal;
   const parts: [string, number][] = [['goal', goal]];
-  if (active) parts.push(['active', active]);
+  if (active) parts.push(['active energy', active]);
   parts.push(['eaten', -eaten]);
   return { burn, projectedResting, projectedTotal, basis, mode: 'goal', needsBurn, deficit, budget: goal + active, left: goal + active - eaten, parts };
 }
 
 export const BASIS_NOTE: Record<RestingBasis, string> = {
-  history: 'resting projected from your past week',
-  pace: 'resting projected from today’s pace',
-  recorded: 'resting as recorded',
-  profile: 'resting estimated from your profile',
+  history: 'resting energy projected from your past week',
+  pace: 'resting energy projected from today’s pace',
+  recorded: 'resting energy as recorded',
+  profile: 'resting energy estimated from your profile',
   none: '',
 };

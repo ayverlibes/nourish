@@ -11,7 +11,8 @@ const SOURCE_LABEL: Record<string, string> = { usda: 'USDA', off: 'Open Food Fac
 export type AddFoodStart =
   | { mode: 'search'; meal: Meal }
   | { mode: 'portion'; meal: Meal; candidate: FoodCandidate }
-  | { mode: 'edit'; entry: Entry };
+  | { mode: 'edit'; entry: Entry }
+  | { mode: 'food'; food: Food };
 
 interface Props {
   tracker: Tracker;
@@ -22,29 +23,63 @@ interface Props {
 }
 
 export default function AddFood({ tracker, date, start, onClose, onDone }: Props) {
-  const [meal, setMeal] = useState<Meal>(start.mode === 'edit' ? start.entry.meal : start.meal);
+  const [meal, setMeal] = useState<Meal>(start.mode === 'edit' ? start.entry.meal : start.mode === 'food' ? 'snacks' : start.meal);
   const [candidate, setCandidate] = useState<FoodCandidate | null>(() => {
     if (start.mode === 'portion') return start.candidate;
     if (start.mode === 'edit') return entryCandidate(start.entry, tracker.view.foods);
+    if (start.mode === 'food') return foodToCandidate(start.food);
     return null;
   });
   const [custom, setCustom] = useState(false);
+  // editing the food itself (name, serving, nutrition), from a portion screen or from My foods
+  const [editingFood, setEditingFood] = useState(start.mode === 'food');
   const editing = start.mode === 'edit' ? start.entry : undefined;
 
-  const title = editing ? 'Edit entry' : custom ? 'Custom food' : candidate ? 'How much?' : 'Add food';
-  const back = !editing && (candidate || custom) ? () => (setCandidate(null), setCustom(false)) : undefined;
+  // sugar already eaten that day, not counting the entry being edited
+  const limit = tracker.view.settings.targets.sugar;
+  const daySugar = tracker.view.entries.filter((e) => e.date === date && e.id !== editing?.id).reduce((t, e) => t + e.nutrients.sugar, 0);
+
+  const saved = candidate ? tracker.view.foods.find((f) => f.id === candidate.key) : undefined;
+  const loggedWith = saved ? tracker.view.entries.filter((e) => e.foodId === saved.id).length : 0;
+
+  const title = editingFood ? 'Edit food' : editing ? 'Edit entry' : custom ? 'Custom food' : candidate ? 'How much?' : 'Add food';
+  const back =
+    editingFood && start.mode !== 'food'
+      ? () => setEditingFood(false)
+      : !editing && start.mode !== 'food' && (candidate || custom)
+        ? () => (setCandidate(null), setCustom(false))
+        : undefined;
 
   return (
-    <Sheet title={title} kicker={cap(meal)} onClose={onClose} onBack={back}>
-      {candidate ? (
+    <Sheet title={title} kicker={editingFood ? candidate?.name : cap(meal)} onClose={onClose} onBack={back}>
+      {editingFood && candidate ? (
+        <FoodForm
+          initial={candidate}
+          submitLabel="Save food"
+          loggedCount={loggedWith}
+          onSubmit={(c, updateEntries) => {
+            const next = { ...c, key: candidate.key, source: candidate.source };
+            if (saved) tracker.actions.editFood(saved.id, next, updateEntries);
+            if (start.mode === 'food') {
+              onDone(`Saved ${next.name}`);
+              return;
+            }
+            setCandidate(next);
+            setEditingFood(false);
+          }}
+        />
+      ) : candidate ? (
         <Portion
           candidate={candidate}
           meal={meal}
           setMeal={setMeal}
           entry={editing}
+          daySugar={daySugar}
+          sugarLimit={limit}
+          onEditFood={() => setEditingFood(true)}
           onSubmit={(qty, unit, nutrients, amountLabel) => {
             if (editing) {
-              tracker.actions.updateEntry(editing.id, { qty, unit, nutrients, amountLabel, meal });
+              tracker.actions.updateEntry(editing.id, { qty, unit, nutrients, amountLabel, meal, name: candidate.brand ? `${candidate.name} · ${candidate.brand}` : candidate.name });
               onDone('Entry updated');
             } else {
               tracker.actions.logFood(candidate, { date, meal, qty, unit, nutrients, amountLabel });
@@ -61,7 +96,7 @@ export default function AddFood({ tracker, date, start, onClose, onDone }: Props
           }
         />
       ) : custom ? (
-        <CustomFood onCreate={(c) => setCandidate(c)} />
+        <FoodForm submitLabel="Continue" onSubmit={(c) => setCandidate(c)} />
       ) : (
         <Search foods={tracker.view.foods} onPick={setCandidate} onCustom={() => setCustom(true)} />
       )}
@@ -195,11 +230,14 @@ interface PortionProps {
   meal: Meal;
   setMeal: (m: Meal) => void;
   entry?: Entry;
+  daySugar: number;
+  sugarLimit: number;
+  onEditFood: () => void;
   onSubmit: (qty: number, unit: 'serving' | 'g', nutrients: Nutrients, amountLabel: string) => void;
   onDelete?: () => void;
 }
 
-function Portion({ candidate, meal, setMeal, entry, onSubmit, onDelete }: PortionProps) {
+function Portion({ candidate, meal, setMeal, entry, daySugar, sugarLimit, onEditFood, onSubmit, onDelete }: PortionProps) {
   const [unit, setUnit] = useState<'serving' | 'g'>(entry?.unit === 'g' && candidate.servingGrams ? 'g' : 'serving');
   const [qtyText, setQtyText] = useState(String(entry?.qty ?? (unit === 'g' ? candidate.servingGrams ?? 100 : 1)));
   const qty = Math.max(0, parseFloat(qtyText.replace(',', '.')) || 0);
@@ -207,6 +245,8 @@ function Portion({ candidate, meal, setMeal, entry, onSubmit, onDelete }: Portio
   const n = scale(candidate.perServing, factor);
   const label = unit === 'g' ? `${round(qty)} g` : qty === 1 ? candidate.servingLabel : `${round(qty, 2)} × ${candidate.servingLabel}`;
   const presets = unit === 'serving' ? [0.5, 1, 1.5, 2] : [50, 100, 150, 200];
+  const sugarAfter = daySugar + n.sugar;
+  const sugarOver = sugarAfter - sugarLimit;
 
   const switchUnit = (u: 'serving' | 'g') => {
     if (u === unit || !candidate.servingGrams) return;
@@ -229,6 +269,9 @@ function Portion({ candidate, meal, setMeal, entry, onSubmit, onDelete }: Portio
           {candidate.brand && candidate.servingLabel !== '1 serving' ? ' · ' : ''}
           {candidate.servingLabel !== '1 serving' && `1 serving = ${candidate.servingLabel}`}
         </div>
+        <button type="button" className="link link--accent portion__edit" onClick={onEditFood}>
+          Edit food details
+        </button>
       </div>
 
       <div className="portion__amount">
@@ -271,6 +314,14 @@ function Portion({ candidate, meal, setMeal, entry, onSubmit, onDelete }: Portio
         </dl>
       </div>
 
+      {n.sugar >= 0.5 && (
+        <p className={`sugar-warn ${sugarOver > 0 ? 'sugar-warn--over' : sugarAfter >= sugarLimit * 0.75 ? 'sugar-warn--near' : ''}`} role={sugarOver > 0 ? 'alert' : undefined}>
+          {sugarOver > 0
+            ? `This puts you ${fmt(sugarOver)} g over your ${sugarLimit} g sugar limit for the day.`
+            : `Sugar: ${fmt(sugarAfter)} of ${sugarLimit} g today with this — ${fmt(sugarLimit - sugarAfter)} g left.`}
+        </p>
+      )}
+
       <div className="chips chips--meals">
         {MEALS.map((m) => (
           <button type="button" key={m} className={`chip ${meal === m ? 'chip--on' : ''}`} onClick={() => setMeal(m)}>
@@ -295,11 +346,24 @@ function Portion({ candidate, meal, setMeal, entry, onSubmit, onDelete }: Portio
 
 /* ---------- custom food ---------- */
 
-function CustomFood({ onCreate }: { onCreate: (c: FoodCandidate) => void }) {
-  const [name, setName] = useState('');
-  const [serving, setServing] = useState('1 serving');
-  const [grams, setGrams] = useState('');
-  const [vals, setVals] = useState<Record<string, string>>({});
+interface FoodFormProps {
+  initial?: FoodCandidate;
+  submitLabel: string;
+  /** how many logged entries use this food (offers to update them too) */
+  loggedCount?: number;
+  onSubmit: (c: FoodCandidate, updateEntries: boolean) => void;
+}
+
+/** Name, serving and nutrition for one serving: used to add a food by hand and to edit a saved one. */
+function FoodForm({ initial, submitLabel, loggedCount = 0, onSubmit }: FoodFormProps) {
+  const [name, setName] = useState(initial?.name ?? '');
+  const [brand, setBrand] = useState(initial?.brand ?? '');
+  const [serving, setServing] = useState(initial?.servingLabel ?? '1 serving');
+  const [grams, setGrams] = useState(initial?.servingGrams ? String(round(initial.servingGrams, 1)) : '');
+  const [vals, setVals] = useState<Record<string, string>>(() =>
+    initial ? Object.fromEntries(KEYS.map((k) => [k, String(round(initial.perServing[k], k === 'kcal' || k === 'sodium' ? 0 : 1))])) : {}
+  );
+  const [updateEntries, setUpdateEntries] = useState(true);
   const v = (k: string) => Math.max(0, parseFloat((vals[k] ?? '').replace(',', '.')) || 0);
 
   return (
@@ -309,20 +373,30 @@ function CustomFood({ onCreate }: { onCreate: (c: FoodCandidate) => void }) {
         e.preventDefault();
         if (!name.trim()) return;
         const g = parseFloat(grams);
-        onCreate({
-          key: `custom:${uid()}`,
-          name: name.trim(),
-          source: 'custom',
-          servingLabel: serving.trim() || '1 serving',
-          servingGrams: g > 0 ? g : undefined,
-          perServing: { kcal: v('kcal'), protein: v('protein'), carbs: v('carbs'), fat: v('fat'), fiber: v('fiber'), sugar: v('sugar'), sodium: v('sodium') },
-        });
+        onSubmit(
+          {
+            key: initial?.key ?? `custom:${uid()}`,
+            name: name.trim(),
+            brand: brand.trim() || undefined,
+            source: initial?.source ?? 'custom',
+            servingLabel: serving.trim() || '1 serving',
+            servingGrams: g > 0 ? g : undefined,
+            perServing: { kcal: v('kcal'), protein: v('protein'), carbs: v('carbs'), fat: v('fat'), fiber: v('fiber'), sugar: v('sugar'), sodium: v('sodium') },
+          },
+          updateEntries
+        );
       }}
     >
-      <label className="field">
-        <span>Name</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Mum’s lasagna" autoFocus />
-      </label>
+      <div className="field-row">
+        <label className="field">
+          <span>Name</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Mum’s lasagna" autoFocus={!initial} />
+        </label>
+        <label className="field">
+          <span>Brand (optional)</span>
+          <input value={brand} onChange={(e) => setBrand(e.target.value)} />
+        </label>
+      </div>
       <div className="field-row">
         <label className="field">
           <span>Serving</span>
@@ -336,7 +410,7 @@ function CustomFood({ onCreate }: { onCreate: (c: FoodCandidate) => void }) {
       <p className="note">Per serving — copy them from the label.</p>
       <div className="field-grid">
         {KEYS.map((k) => (
-          <label className="field" key={k}>
+          <label className={`field ${k === 'sugar' ? 'field--sugar' : ''}`} key={k}>
             <span>
               {LABEL[k]} <small>{UNIT[k]}</small>
             </span>
@@ -344,8 +418,16 @@ function CustomFood({ onCreate }: { onCreate: (c: FoodCandidate) => void }) {
           </label>
         ))}
       </div>
+      {loggedCount > 0 && (
+        <label className="check">
+          <input type="checkbox" checked={updateEntries} onChange={(e) => setUpdateEntries(e.target.checked)} />
+          <span>
+            Also update the {loggedCount} {loggedCount === 1 ? 'entry' : 'entries'} already logged with this food
+          </span>
+        </label>
+      )}
       <button type="submit" className="btn btn--primary btn--block" disabled={!name.trim()}>
-        Continue
+        {submitLabel}
       </button>
     </form>
   );

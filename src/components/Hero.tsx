@@ -92,10 +92,10 @@ export default function Hero({ eaten, targets, energy: b, isToday, day, note, on
             {burn.total != null ? (
               <small>
                 <i className="dot" style={{ background: 'var(--resting)' }} />
-                {burn.resting != null ? fmt(burn.resting, 'kcal') : '—'} resting{burn.restingEstimated ? ' (est.)' : ''}
+                {burn.resting != null ? fmt(burn.resting, 'kcal') : '—'} resting energy{burn.restingEstimated ? ' (est.)' : ''}
                 <br />
                 <i className="dot" style={{ background: 'var(--active)' }} />
-                {burn.active != null ? fmt(burn.active, 'kcal') : '—'} active
+                {burn.active != null ? fmt(burn.active, 'kcal') : '—'} active energy
                 {tonight && (
                   <>
                     <br />≈ {fmt(b.projectedTotal!, 'kcal')} by tonight
@@ -160,11 +160,11 @@ export default function Hero({ eaten, targets, energy: b, isToday, day, note, on
           }}
         >
           <label className="field">
-            <span>Resting <small>kcal</small></span>
+            <span>Resting energy <small>kcal</small></span>
             <input inputMode="numeric" value={r} onChange={(e) => setR(e.target.value)} autoFocus />
           </label>
           <label className="field">
-            <span>Active <small>kcal</small></span>
+            <span>Active energy <small>kcal</small></span>
             <input inputMode="numeric" value={a} onChange={(e) => setA(e.target.value)} />
           </label>
           <button className="btn btn--primary" type="submit">
@@ -189,7 +189,38 @@ export default function Hero({ eaten, targets, energy: b, isToday, day, note, on
           );
         })}
       </div>
+      <SugarMeter sugar={eaten.sugar} limit={targets.sugar} />
       {note && <p className="note note--warn hero__note">{note}</p>}
     </section>
+  );
+}
+
+/**
+ * Sugar gets its own meter: it's a limit (36 g a day by default), so the bar fills toward the line and
+ * warns early — amber from 75 %, red once you're over.
+ */
+function SugarMeter({ sugar, limit }: { sugar: number; limit: number }) {
+  const share = limit > 0 ? sugar / limit : 0;
+  const state = share > 1 ? 'over' : share >= 0.75 ? 'near' : 'ok';
+  const left = limit - sugar;
+  return (
+    <div className={`sugar sugar--${state}`} role="group" aria-label="Sugar limit">
+      <div className="sugar__head">
+        <span className="sugar__title">Sugar</span>
+        <span className="sugar__value">
+          <b>{fmt(sugar)}</b> / {limit} g limit
+        </span>
+      </div>
+      <div className="sugar__bar">
+        <i style={{ width: `${Math.min(share, 1) * 100}%` }} />
+      </div>
+      <p className="sugar__msg">
+        {state === 'over'
+          ? `${fmt(-left)} g over today’s limit — try to keep added sugar under ${limit} g.`
+          : state === 'near'
+            ? `Only ${fmt(left)} g left before your limit.`
+            : `${fmt(left)} g left today. Staying under ${limit} g matters more than any other target here.`}
+      </p>
+    </div>
   );
 }

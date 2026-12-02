@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GitHubError, isConfigured, loadGitHubConfig, pull, push, saveGitHubConfig, type GitHubConfig } from './github';
-import { DEFAULT_TARGETS } from './nutrients';
+import { DEFAULT_TARGETS, round, scale } from './nutrients';
 import type { Entry, Food, FoodCandidate, HealthDay, Settings, TrackerData } from './types';
 
 const KEY = 'nourish:data:v1';
@@ -17,6 +17,9 @@ export function foodToCandidate(f: Food): FoodCandidate {
   return { key: f.id, name: f.name, brand: f.brand, source: f.source, servingLabel: f.servingLabel, servingGrams: f.servingGrams, perServing: f.perServing };
 }
 
+/** Where an entry sits within its meal: a position you set by reordering, otherwise when it was logged. */
+export const orderKey = (e: Entry) => e.position ?? e.createdAt;
+
 export function emptyData(): TrackerData {
   return {
     version: 1,
@@ -30,19 +33,25 @@ export function emptyData(): TrackerData {
 function normalize(d: Partial<TrackerData> | null | undefined): TrackerData {
   const base = emptyData();
   if (!d) return base;
-  return {
+  // one-time move from the old 50 g sugar default to the 36 g limit (a limit you chose yourself is kept)
+  const sugar = d.settings?.targets?.sugar;
+  const migrateSugar = !d.settings?.sugar36 && (sugar == null || sugar === 50);
+  const result: TrackerData = {
     version: 1,
     settings: {
       targets: { ...base.settings.targets, ...(d.settings?.targets ?? {}) },
       profile: { ...(d.settings?.profile ?? {}) },
       budget: d.settings?.budget === 'goal' ? 'goal' : 'projected',
       deficit: d.settings?.deficit ?? 0,
+      sugar36: true,
       updatedAt: d.settings?.updatedAt ?? 0,
     },
     foods: Array.isArray(d.foods) ? d.foods : [],
     entries: Array.isArray(d.entries) ? d.entries : [],
     health: Array.isArray(d.health) ? d.health : [],
   };
+  if (migrateSugar) result.settings.targets.sugar = 36;
+  return result;
 }
 
 function loadLocal(): TrackerData {
@@ -223,6 +232,17 @@ export function useTracker() {
           }),
         }));
       },
+      /** Swap two entries' places within a meal (reordering with the arrows). */
+      swapEntries(a: Entry, b: Entry) {
+        const now = Date.now();
+        const ka = orderKey(a);
+        let kb = orderKey(b);
+        if (ka === kb) kb = ka + 1;
+        mutate((d) => ({
+          ...d,
+          entries: d.entries.map((e) => (e.id === a.id ? { ...e, position: kb, updatedAt: now } : e.id === b.id ? { ...e, position: ka, updatedAt: now } : e)),
+        }));
+      },
       updateEntry(id: string, patch: Partial<Entry>) {
         mutate((d) => ({ ...d, entries: d.entries.map((e) => (e.id === id ? { ...e, ...patch, updatedAt: Date.now() } : e)) }));
       },
@@ -231,6 +251,36 @@ export function useTracker() {
       },
       restoreEntry(id: string) {
         mutate((d) => ({ ...d, entries: d.entries.map((e) => (e.id === id ? { ...e, deleted: false, updatedAt: Date.now() } : e)) }));
+      },
+      /**
+       * Change a saved food's name, serving or nutrition. With `updateEntries`, entries already logged
+       * with it are recalculated for their amounts (and renamed) too.
+       */
+      editFood(id: string, c: FoodCandidate, updateEntries: boolean) {
+        const now = Date.now();
+        const label = (e: Entry) =>
+          e.unit === 'g' ? e.amountLabel : e.qty === 1 ? c.servingLabel : `${round(e.qty, 2)} × ${c.servingLabel}`;
+        mutate((d) => ({
+          ...d,
+          foods: d.foods.map((f) =>
+            f.id === id
+              ? { ...f, name: c.name, brand: c.brand, servingLabel: c.servingLabel, servingGrams: c.servingGrams, perServing: c.perServing, updatedAt: now }
+              : f
+          ),
+          entries: updateEntries
+            ? d.entries.map((e) =>
+                e.foodId === id && !e.deleted
+                  ? {
+                      ...e,
+                      name: c.brand ? `${c.name} · ${c.brand}` : c.name,
+                      nutrients: scale(c.perServing, e.unit === 'serving' ? e.qty : e.qty / (c.servingGrams || 100)),
+                      amountLabel: label(e),
+                      updatedAt: now,
+                    }
+                  : e
+              )
+            : d.entries,
+        }));
       },
       updateFood(id: string, patch: Partial<Food>) {
         mutate((d) => ({ ...d, foods: d.foods.map((f) => (f.id === id ? { ...f, ...patch, updatedAt: Date.now() } : f)) }));

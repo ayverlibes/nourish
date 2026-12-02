@@ -41,7 +41,7 @@ export const DEFAULT_TARGETS: Nutrients = {
   carbs: 220,
   fat: 70,
   fiber: 28,
-  sugar: 50,
+  sugar: 36, // American Heart Association: no more than 36 g of added sugar a day
   sodium: 2300,
 };
 

@@ -27,6 +27,7 @@ export function MealCard({
   entries,
   onAdd,
   onEdit,
+  onSwap,
   repeat,
   onRepeat,
 }: {
@@ -34,11 +35,14 @@ export function MealCard({
   entries: Entry[];
   onAdd: () => void;
   onEdit: (e: Entry) => void;
+  onSwap: (a: Entry, b: Entry) => void;
   repeat?: RepeatOption;
   onRepeat?: (r: RepeatOption) => void;
 }) {
   const kcal = entries.reduce((s, e) => s + e.nutrients.kcal, 0);
   const protein = entries.reduce((s, e) => s + e.nutrients.protein, 0);
+  const [reordering, setReordering] = useState(false);
+  const canReorder = entries.length > 1;
   return (
     <article className="block block--meal">
       <div className="card__head">
@@ -51,15 +55,25 @@ export function MealCard({
       </div>
       {entries.length > 0 && (
         <ul className="entries">
-          {entries.map((e) => (
-            <li key={e.id}>
-              <button className="entry" onClick={() => onEdit(e)}>
+          {entries.map((e, i) => (
+            <li key={e.id} className={reordering && canReorder ? 'entry-row entry-row--moving' : 'entry-row'}>
+              <button className="entry" onClick={() => onEdit(e)} disabled={reordering && canReorder}>
                 <span className="entry__main">
                   <span className="entry__name">{e.name}</span>
                   <span className="entry__amt">{e.amountLabel}</span>
                 </span>
                 <span className="entry__kcal">{fmt(e.nutrients.kcal, 'kcal')}</span>
               </button>
+              {reordering && canReorder && (
+                <span className="move">
+                  <button type="button" aria-label={`Move ${e.name} up`} disabled={i === 0} onClick={() => onSwap(e, entries[i - 1])}>
+                    ↑
+                  </button>
+                  <button type="button" aria-label={`Move ${e.name} down`} disabled={i === entries.length - 1} onClick={() => onSwap(e, entries[i + 1])}>
+                    ↓
+                  </button>
+                </span>
+              )}
             </li>
           ))}
         </ul>
@@ -68,6 +82,11 @@ export function MealCard({
         <button className="add-line" onClick={onAdd}>
           <span>+</span> Add {entries.length ? 'more' : 'food'}
         </button>
+        {canReorder && (
+          <button className={`reorder-line ${reordering ? 'on' : ''}`} onClick={() => setReordering(!reordering)}>
+            {reordering ? 'Done' : '⇅ Reorder'}
+          </button>
+        )}
         {!entries.length && repeat && onRepeat && (
           <button className="repeat-line" onClick={() => onRepeat(repeat)} title={repeat.entries.map((e) => e.name).join(', ')}>
             ↻ Repeat {repeat.label}’s {meal}
@@ -180,7 +199,19 @@ export function GapsCard({ eaten, targets, kcalLeft, foods, onPick }: { eaten: N
 
 /* ---------- my foods ---------- */
 
-export function MyFoodsCard({ foods, onPick, onToggleFav, onForget }: { foods: Food[]; onPick: (c: FoodCandidate) => void; onToggleFav: (f: Food) => void; onForget: (f: Food) => void }) {
+export function MyFoodsCard({
+  foods,
+  onPick,
+  onToggleFav,
+  onEdit,
+  onForget,
+}: {
+  foods: Food[];
+  onPick: (c: FoodCandidate) => void;
+  onToggleFav: (f: Food) => void;
+  onEdit: (f: Food) => void;
+  onForget: (f: Food) => void;
+}) {
   const [manage, setManage] = useState(false);
   const list = [...foods].sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite) || b.uses - a.uses).slice(0, manage ? 60 : 14);
   return (
@@ -208,6 +239,9 @@ export function MyFoodsCard({ foods, onPick, onToggleFav, onForget }: { foods: F
                   {f.servingLabel} · {fmt(f.perServing.kcal, 'kcal')} kcal · logged {f.uses}×
                 </small>
               </span>
+              <button className="link" onClick={() => onEdit(f)}>
+                Edit
+              </button>
               <button className="link link--danger" onClick={() => onForget(f)}>
                 Forget
               </button>

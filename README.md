@@ -6,7 +6,7 @@ A calorie and macro tracker: a black, open board for the day's food, with calori
 
 - **Calories left = projected burn − target deficit − eaten.** Projected burn is a full day of resting energy (the highest
   reading from the past week in Apple Health, or today's pace, or a profile estimate) plus the active energy earned so far.
-  A fixed "goal + exercise" mode is in Settings.
+  A fixed "goal + active energy" mode is in Settings.
 - **Log food** with the + button or a meal's *Add food*: built-in basics, **USDA FoodData Central** and **Open Food Facts**,
   or nutrition by hand; servings or grams. Tap an entry to edit or remove it. An empty meal can **repeat** the last time it
   was logged.

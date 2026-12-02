@@ -88,8 +88,8 @@ function Goals({ tracker }: { tracker: Tracker }) {
           <button type="button" role="radio" aria-checked={budget === 'goal'} className="option__head" onClick={() => setBudget('goal')}>
             <span className="option__dot" aria-hidden="true" />
             <span>
-              <span className="option__title">Fixed goal + exercise</span>
-              <span className="option__desc">A set calorie goal (about your resting burn) + Apple Health’s active energy − what you’ve eaten.</span>
+              <span className="option__title">Fixed goal + active energy</span>
+              <span className="option__desc">A set calorie goal (about your resting energy) + Apple Health’s active energy − what you’ve eaten.</span>
             </span>
           </button>
           {budget === 'goal' && (
@@ -122,7 +122,7 @@ function Goals({ tracker }: { tracker: Tracker }) {
         ))}
       </div>
 
-      <h3 className="kicker">About you <small>(optional — estimates resting burn when Health hasn’t sent it)</small></h3>
+      <h3 className="kicker">About you <small>(optional — estimates your resting energy when Health hasn’t sent it)</small></h3>
       <div className="field-grid">
         <label className="field">
           <span>Sex</span>
@@ -145,7 +145,7 @@ function Goals({ tracker }: { tracker: Tracker }) {
           <input inputMode="decimal" value={profile.weightKg ?? ''} onChange={(e) => setProfile({ ...profile, weightKg: numOrUndef(e.target.value) })} />
         </label>
       </div>
-      {est && <p className="note">Estimated resting burn: {est.toLocaleString()} kcal/day (Mifflin–St Jeor).</p>}
+      {est && <p className="note">Estimated resting energy: {est.toLocaleString()} kcal/day (Mifflin–St Jeor).</p>}
       <button className="btn btn--primary btn--block" type="submit">
         {saved ? 'Saved ✓' : 'Save goals'}
       </button>
