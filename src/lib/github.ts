@@ -41,6 +41,30 @@ export function saveGitHubConfig(c: GitHubConfig) {
   }
 }
 
+/**
+ * A link that connects another device in one tap: it carries the same settings, token included, in the
+ * part of the address after "#", which browsers never send to any server. Treat it like a password.
+ */
+export function setupLink(c: GitHubConfig): string {
+  const payload = btoa(JSON.stringify({ o: c.owner, r: c.repo, b: c.branch, p: c.path, t: c.token }));
+  return `${location.origin}${location.pathname}#connect=${encodeURIComponent(payload)}`;
+}
+
+/** If the page was opened with a setup link, save its settings and tidy the address. Returns true if it did. */
+export function importSetupLink(): boolean {
+  const m = location.hash.match(/^#connect=(.+)$/);
+  if (!m) return false;
+  history.replaceState(null, '', location.pathname + location.search);
+  try {
+    const d = JSON.parse(atob(decodeURIComponent(m[1]))) as { o: string; r: string; b: string; p: string; t: string };
+    if (!d.t || !d.o || !d.r) return false;
+    saveGitHubConfig({ owner: d.o, repo: d.r, branch: d.b || 'main', path: d.p || 'calories.json', token: d.t });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function isConfigured(c: GitHubConfig): boolean {
   return !!(c.owner && c.repo && c.branch && c.path && c.token);
 }

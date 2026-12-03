@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Sheet from './Sheet';
 import { USDA_KEY_STORAGE } from '../lib/foodSearch';
-import type { GitHubConfig } from '../lib/github';
+import { setupLink, type GitHubConfig } from '../lib/github';
 import { shortcutUrl } from '../lib/health';
 import { DEFAULT_TARGETS, KEYS, LABEL, UNIT, estimateResting } from '../lib/nutrients';
 import type { Tracker } from '../lib/store';
@@ -280,6 +280,8 @@ function Sync({ tracker }: { tracker: Tracker }) {
         {sync.status === 'error' && sync.message}
       </p>
 
+      {tracker.github.token && <OtherDevice config={tracker.github} />}
+
       <h3 className="kicker">Food database key</h3>
       <p>
         Searches use USDA FoodData Central’s shared demo key, which is limited per hour. A free personal key from{' '}
@@ -343,4 +345,38 @@ function download(d: TrackerData) {
   a.download = 'calories.json';
   a.click();
   URL.revokeObjectURL(a.href);
+}
+
+/** Connect another phone or computer without making a second token. */
+function OtherDevice({ config }: { config: GitHubConfig }) {
+  const [done, setDone] = useState<string>();
+  const link = setupLink(config);
+  const flash = (t: string) => {
+    setDone(t);
+    window.setTimeout(() => setDone(undefined), 2000);
+  };
+  return (
+    <>
+      <h3 className="kicker">Set up another device</h3>
+      <p>
+        Open this link on your other phone, tablet or computer and it connects to the same log — no second token needed. If
+        you use the home-screen app there, open the link in Safari first, then add it to the Home Screen from that page.
+      </p>
+      <div className="portion__actions portion__actions--start">
+        {typeof navigator.share === 'function' && (
+          <button type="button" className="btn btn--primary" onClick={() => void navigator.share({ title: 'Calorie Tracker setup', url: link }).catch(() => {})}>
+            Share link (AirDrop, Messages…)
+          </button>
+        )}
+        <button
+          type="button"
+          className="btn btn--ghost"
+          onClick={() => void navigator.clipboard?.writeText(link).then(() => flash('Copied'), () => flash('Couldn’t copy'))}
+        >
+          {done ?? 'Copy link'}
+        </button>
+      </div>
+      <p className="note note--warn">The link contains your access key. Only send it to yourself — treat it like a password.</p>
+    </>
+  );
 }

@@ -172,15 +172,33 @@ export function useTracker() {
     if (!isConfigured(ghRef.current)) return;
     setSync((s) => ({ ...s, status: s.status === 'syncing' ? 'syncing' : 'pending' }));
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => void syncNow(), 2000);
+    timer.current = window.setTimeout(() => {
+      timer.current = undefined;
+      void syncNow();
+    }, 2000);
   }, [syncNow]);
 
-  // pull on open, and whenever the app comes back to the foreground (another device may have logged)
+  // Pull on open, when the app comes back to the foreground, and every minute while it's on screen (another
+  // device may have logged). When it goes to the background, save anything still waiting right away:
+  // iPhone may close a home-screen app before the usual 2-second delay is up.
   useEffect(() => {
     void syncNow();
-    const onVisible = () => document.visibilityState === 'visible' && void syncNow();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void syncNow();
+      else if (timer.current) {
+        window.clearTimeout(timer.current);
+        timer.current = undefined;
+        void syncNow();
+      }
+    };
+    const every = window.setInterval(() => document.visibilityState === 'visible' && void syncNow(), 60_000);
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    window.addEventListener('pagehide', onVisible);
+    return () => {
+      window.clearInterval(every);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('pagehide', onVisible);
+    };
   }, [syncNow]);
 
   const mutate = useCallback(

@@ -31,11 +31,30 @@ export default function App() {
   const [sheet, setSheet] = useState<AddFoodStart | null>(null);
   const [settings, setSettings] = useState<null | 'goals' | 'health' | 'sync'>(null);
   const [toast, setToast] = useState<Toast | null>(null);
+  const [syncHintHidden, setSyncHintHidden] = useState(() => {
+    try {
+      return localStorage.getItem('nourish:sync-hint-hidden') === '1';
+    } catch {
+      return false;
+    }
+  });
 
   const say = useCallback((t: Toast) => {
     setToast(t);
     window.setTimeout(() => setToast((cur) => (cur === t ? null : cur)), 4000);
   }, []);
+
+  // opened from another device's setup link
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem('nourish:just-connected')) {
+        sessionStorage.removeItem('nourish:just-connected');
+        say({ text: 'Connected — this device now syncs with your others' });
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [say]);
 
   // Apple Health numbers arriving from the Shortcut
   useEffect(() => {
@@ -44,7 +63,7 @@ export default function App() {
       if (!day) return;
       actions.setHealth(day);
       setDate(day.date);
-      say({ text: `Apple Health updated · ${[day.resting && `${day.resting} resting`, day.active && `${day.active} active`].filter(Boolean).join(', ')} kcal` });
+      say({ text: `Apple Health updated · ${[day.resting && `${day.resting} resting energy`, day.active && `${day.active} active energy`].filter(Boolean).join(', ')} kcal` });
     };
     take();
     window.addEventListener('hashchange', take);
@@ -91,6 +110,32 @@ export default function App() {
           </button>
         </div>
       </header>
+
+      {sync.status === 'off' && !syncHintHidden && (
+        <div className="sync-hint" role="note">
+          <span>
+            <b>Only saved on this device.</b> Connect sync to see your log on all your devices.
+          </span>
+          <span className="sync-hint__actions">
+            <button className="link link--accent" onClick={() => setSettings('sync')}>
+              Set up sync
+            </button>
+            <button
+              className="link"
+              onClick={() => {
+                setSyncHintHidden(true);
+                try {
+                  localStorage.setItem('nourish:sync-hint-hidden', '1');
+                } catch {
+                  /* ignore */
+                }
+              }}
+            >
+              Not now
+            </button>
+          </span>
+        </div>
+      )}
 
       <section className="masthead">
         <button className="icon-btn icon-btn--lg" onClick={() => setDate(shiftDate(date, -1))} aria-label="Previous day">
