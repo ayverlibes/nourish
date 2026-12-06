@@ -1675,88 +1675,44 @@ select {
     flex: 1;
     min-width: 0;
   }
-  .entry:disabled {
-    cursor: default;
-  }
 }
 
-.move {
-  display: flex;
-  gap: 6px;
-  flex-shrink: 0;
-
-  button {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    border: 1.5px solid var(--accent);
-    color: var(--accent);
-    font-size: 1rem;
-    font-weight: 700;
-    display: grid;
-    place-items: center;
-
-    &:disabled {
-      border-color: var(--line);
-      color: var(--ink-3);
-      cursor: default;
-    }
-    &:not(:disabled):active {
-      background: var(--accent);
-      color: var(--on-accent);
-    }
-  }
-}
-
-.reorder-line {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--ink-2);
-
-  &.on {
-    color: var(--accent);
-  }
-  &:hover {
-    color: var(--ink);
-  }
-}
-
-.version {
-  margin-top: 24px;
-  text-align: center;
-}
-
-/* drag to reorder */
+/* drag the grip to reorder */
 .entry-row--moving {
-  touch-action: none;
-  cursor: grab;
+  transition: transform 0.18s ease;
+  position: relative;
+  background: var(--bg);
   user-select: none;
   -webkit-user-select: none;
-  transition: transform 0.18s ease;
-  background: var(--bg);
-  position: relative;
 }
 .entry-row--dragging {
   transition: none;
   z-index: 2;
-  cursor: grabbing;
   box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.9), 0 0 0 1px var(--accent);
   border-radius: 12px;
 }
 .grip {
   flex-shrink: 0;
+  align-self: stretch;
+  width: 30px;
+  margin-left: -8px;
+  display: grid;
+  place-items: center;
   color: var(--ink-3);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   letter-spacing: -3px;
-  padding: 0 4px 0 2px;
-}
-.reorder-hint {
-  flex-basis: 100%;
-  font-size: 0.75rem;
-  color: var(--ink-3);
-}
-.entry-row--moving .entry:disabled {
-  pointer-events: none; /* let the row receive the drag */
+  touch-action: none; /* dragging the grip moves the item, not the page */
+  cursor: grab;
+  border-radius: 8px;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--accent);
+  }
+  .entry-row--dragging & {
+    color: var(--accent);
+    cursor: grabbing;
+  }
 }
 
 .sync-hint {

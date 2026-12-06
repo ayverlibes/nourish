@@ -43,17 +43,18 @@ export function MealCard({
 }) {
   const kcal = entries.reduce((s, e) => s + e.nutrients.kcal, 0);
   const protein = entries.reduce((s, e) => s + e.nutrients.protein, 0);
-  const [reordering, setReordering] = useState(false);
   const canReorder = entries.length > 1;
-  const moving = reordering && canReorder;
 
-  // drag to reorder: the row follows your finger; the others slide out of the way
+  // Drag the grip (⋮⋮) on any item to move it: the item follows your finger and the others slide out of
+  // the way. Only the grip starts a drag, so scrolling the page and tapping an item to edit it still work.
   const [drag, setDrag] = useState<{ id: string; from: number; to: number; dy: number; startY: number; mids: number[]; h: number } | null>(null);
-  const startDrag = (e: React.PointerEvent<HTMLLIElement>, i: number) => {
-    if (!moving || (e.target as HTMLElement).closest('.move')) return;
-    const li = e.currentTarget;
+  const startDrag = (e: React.PointerEvent<HTMLButtonElement>, i: number) => {
+    if (!canReorder || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    e.preventDefault();
+    const li = e.currentTarget.closest('li');
+    if (!li) return;
     const rows = [...(li.parentElement?.children ?? [])].map((c) => c.getBoundingClientRect());
-    li.setPointerCapture(e.pointerId);
+    e.currentTarget.setPointerCapture(e.pointerId);
     setDrag({ id: entries[i].id, from: i, to: i, dy: 0, startY: e.clientY, mids: rows.map((r) => r.top + r.height / 2), h: rows[i].height });
   };
   const moveDrag = (e: React.PointerEvent) => {
@@ -95,35 +96,35 @@ export function MealCard({
           {entries.map((e, i) => (
             <li
               key={e.id}
-              className={`entry-row ${moving ? 'entry-row--moving' : ''} ${drag?.id === e.id ? 'entry-row--dragging' : ''}`}
+              className={`entry-row ${drag ? 'entry-row--moving' : ''} ${drag?.id === e.id ? 'entry-row--dragging' : ''}`}
               style={drag ? { transform: `translateY(${drag.id === e.id ? drag.dy : shift(i)}px)` } : undefined}
-              onPointerDown={(ev) => startDrag(ev, i)}
-              onPointerMove={moveDrag}
-              onPointerUp={endDrag}
-              onPointerCancel={endDrag}
             >
-              {moving && (
-                <span className="grip" aria-hidden="true">
-                  ⋮⋮
-                </span>
+              {canReorder && (
+                <button
+                  type="button"
+                  className="grip"
+                  aria-label={`Move ${e.name} (drag, or use the up and down arrow keys)`}
+                  onPointerDown={(ev) => startDrag(ev, i)}
+                  onPointerMove={moveDrag}
+                  onPointerUp={endDrag}
+                  onPointerCancel={endDrag}
+                  onKeyDown={(ev) => {
+                    const j = ev.key === 'ArrowUp' ? i - 1 : ev.key === 'ArrowDown' ? i + 1 : -1;
+                    if (j < 0 || j >= entries.length) return;
+                    ev.preventDefault();
+                    onSwap(e, entries[j]);
+                  }}
+                >
+                  <span aria-hidden="true">⋮⋮</span>
+                </button>
               )}
-              <button className="entry" onClick={() => onEdit(e)} disabled={moving}>
+              <button className="entry" onClick={() => onEdit(e)}>
                 <span className="entry__main">
                   <span className="entry__name">{e.name}</span>
                   <span className="entry__amt">{e.amountLabel}</span>
                 </span>
                 <span className="entry__kcal">{fmt(e.nutrients.kcal, 'kcal')}</span>
               </button>
-              {moving && (
-                <span className="move">
-                  <button type="button" aria-label={`Move ${e.name} up`} disabled={i === 0} onClick={() => onSwap(e, entries[i - 1])}>
-                    ↑
-                  </button>
-                  <button type="button" aria-label={`Move ${e.name} down`} disabled={i === entries.length - 1} onClick={() => onSwap(e, entries[i + 1])}>
-                    ↓
-                  </button>
-                </span>
-              )}
             </li>
           ))}
         </ul>
@@ -132,12 +133,6 @@ export function MealCard({
         <button className="add-line" onClick={onAdd}>
           <span>+</span> Add {entries.length ? 'more' : 'food'}
         </button>
-        {canReorder && (
-          <button className={`reorder-line ${reordering ? 'on' : ''}`} onClick={() => setReordering(!reordering)}>
-            {reordering ? 'Done' : '⇅ Reorder'}
-          </button>
-        )}
-        {moving && <span className="reorder-hint">Drag items, or use the arrows</span>}
         {!entries.length && repeat && onRepeat && (
           <button className="repeat-line" onClick={() => onRepeat(repeat)} title={repeat.entries.map((e) => e.name).join(', ')}>
             ↻ Repeat {repeat.label}’s {meal}
