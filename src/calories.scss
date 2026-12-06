@@ -1669,7 +1669,7 @@ select {
 .entry-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
 
   .entry {
     flex: 1;
@@ -1694,20 +1694,25 @@ select {
 .grip {
   flex-shrink: 0;
   align-self: stretch;
-  width: 30px;
-  margin-left: -8px;
+  width: 44px; /* a full finger-sized target */
+  min-height: 48px;
+  margin-left: -10px;
   display: grid;
   place-items: center;
-  color: var(--ink-3);
-  font-size: 0.95rem;
-  letter-spacing: -3px;
+  color: var(--ink-2);
   touch-action: none; /* dragging the grip moves the item, not the page */
   cursor: grab;
-  border-radius: 8px;
+  border-radius: 10px;
+  transition: background 0.15s, color 0.15s;
 
+  svg {
+    fill: currentColor;
+  }
   &:hover,
-  &:focus-visible {
+  &:focus-visible,
+  &:active {
     color: var(--accent);
+    background: rgba(34, 228, 255, 0.08);
   }
   .entry-row--dragging & {
     color: var(--accent);
