@@ -115,8 +115,8 @@ export function MealCard({
                     onSwap(e, entries[j]);
                   }}
                 >
-                  <svg aria-hidden="true" width="14" height="22" viewBox="0 0 14 22">
-                    {[3, 11, 19].map((y) => [3, 11].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="2.2" />))}
+                  <svg aria-hidden="true" width="9" height="14" viewBox="0 0 9 14">
+                    {[2, 7, 12].map((y) => [2, 7].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.4" />))}
                   </svg>
                 </button>
               )}
